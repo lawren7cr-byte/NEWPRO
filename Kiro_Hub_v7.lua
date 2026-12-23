@@ -265,6 +265,21 @@ local overlap = OverlapParams.new()
 overlap.FilterType = Enum.RaycastFilterType.Exclude
 overlap.MaxParts = 120
 
+local nearby, lastNearby = {}, 0
+local function refreshNearby(pPos)
+	local now = os.clock()
+	if now - lastNearby < 1.5 then return end
+	lastNearby = now
+	table.clear(nearby)
+	for p in pairs(candidates) do
+		if p.Parent then
+			if (p.Position - pPos).Magnitude <= 350 then nearby[#nearby + 1] = p end
+		else
+			candidates[p] = nil
+		end
+	end
+end
+
 local function scanThreat(tHRP)
 	local hrp = GetHRP(LP.Character)
 	if not hrp then return false, nil end
@@ -273,14 +288,13 @@ local function scanThreat(tHRP)
 	local tPos = tHRP and tHRP.Position
 
 	-- 1) part ที่เก็บไว้ล่วงหน้า
-	for p in pairs(candidates) do
+		refreshNearby(pPos)
+	for _, p in ipairs(nearby) do
 		if p.Parent then
 			local pos = p.Position
 			local d = (pos - pPos).Magnitude
 			if tPos then d = math.min(d, (pos - tPos).Magnitude) end
 			if d <= r and isThreatPart(p) then return true, pos end
-		else
-			candidates[p] = nil
 		end
 	end
 
